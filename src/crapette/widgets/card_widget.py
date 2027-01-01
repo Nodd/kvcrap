@@ -139,7 +139,7 @@ class CardWidget(ScatterLayout):
         the state of the game.
         """
         # TODO: avoid using a reference to the pile widget, but how ?
-        return self.card == self.pile_widget.pile.top_card
+        return self is self.pile_widget.top_card_widget
 
     def on_touch_down(self, touch):
         """Start a movement when the card is pressed down, if the current player has the right to do it.
