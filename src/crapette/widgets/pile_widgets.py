@@ -26,6 +26,10 @@ class PileWidget(RelativeLayout):
 
     rotation = NumericProperty()
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.card_widgets: list[CardWidget] = []
+
     def __repr__(self):
         try:
             return f"{self.__class__.__name__}({self.pile!r})"
@@ -38,6 +42,25 @@ class PileWidget(RelativeLayout):
         This should be used for game initalization only.
         """
         self.pile = pile
+        self.card_widgets = []
+
+    def set_card_widgets(self, card_widgets: list[CardWidget]):
+        """Replace the card widgets in the pile and update the backend."""
+        widgets = list(card_widgets)
+        self.pile.set_cards([card_widget.card for card_widget in widgets])
+        self.card_widgets = widgets
+        for card_widget in self.card_widgets:
+            card_widget.pile_widget = self
+
+    def clear_cards(self):
+        """Remove all card widgets from the pile and clear the backend."""
+        self.pile.clear()
+        self.card_widgets.clear()
+
+    @property
+    def top_card_widget(self) -> CardWidget | None:
+        """Topmost card widget of the pile, or None if the pile is empty."""
+        return self.card_widgets[-1] if self.card_widgets else None
 
     def card_pos(self, index: int = -1) -> tuple[float, float]:
         """Position of the center of the index-th card.
@@ -48,12 +71,14 @@ class PileWidget(RelativeLayout):
         center: tuple[float, float] = self.center
         return center
 
-    def pop_card(self):
-        """Remove a card from the top of pile."""
+    def pop_card(self) -> CardWidget:
+        """Remove a card from the top of pile and update the backend."""
         self.pile.pop_card()
+        return self.card_widgets.pop()
 
     def add_card_widget(self, card_widget: CardWidget):
         self.pile.add_card(card_widget.card)
+        self.card_widgets.append(card_widget)
         card_widget.pile_widget = self
 
 
@@ -126,7 +151,7 @@ class TableauPileWidget(PileWidget):
 
     def position_offset(self, index: int) -> float:
         if index < 0:
-            index += len(self.pile)
+            index += len(self.card_widgets)
         assert index >= 0
 
         app: crapette.CrapetteApp = App.get_running_app()

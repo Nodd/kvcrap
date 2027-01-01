@@ -111,9 +111,11 @@ class BoardWidget(BoxLayout):
         # Add all card widgets
         self.card_widgets = {}
         for pile_widget in self.pile_widgets:
+            pile_widget.card_widgets = []
             for card in pile_widget.pile:
                 card_widget = CardWidget(card, self.game_manager)
                 card_widget.pile_widget = pile_widget
+                pile_widget.card_widgets.append(card_widget)
                 self.card_widgets[card] = card_widget
                 cards_layer.add_widget(card_widget)
 
@@ -129,23 +131,22 @@ class BoardWidget(BoxLayout):
     def place_cards(self):
         """Reset the card widget positions in the piles."""
         for pile_widget in self.pile_widgets:
-            for index, card in enumerate(pile_widget.pile):
-                card_widget = self.card_widgets[card]
+            for index, card_widget in enumerate(pile_widget.card_widgets):
                 card_widget.center = pile_widget.card_pos(index)
 
     def update_counts(self):
         """Update displayed card counts."""
         for player in range(self.board.NB_PLAYERS):
-            nb_stock = len(self.stock_widgets[player].pile)
-            nb_waste = len(self.waste_widgets[player].pile)
+            nb_stock = len(self.stock_widgets[player].card_widgets)
+            nb_waste = len(self.waste_widgets[player].card_widgets)
             stock_label = self.ids[f"player{player}stockcount"]
             stock_label.text = f"{nb_stock}+{nb_waste}" if nb_stock or nb_waste else ""
 
-            crape_pile = self.crape_widgets[player].pile
+            crape_widgets = self.crape_widgets[player].card_widgets
             crape_label = self.ids[f"player{player}crapecount"]
-            if crape_pile:
-                cards_up = len([c for c in crape_pile if c.face_up])
-                cards_down = len(crape_pile) - cards_up
+            if crape_widgets:
+                cards_up = len([cw for cw in crape_widgets if cw.card.face_up])
+                cards_down = len(crape_widgets) - cards_up
                 crape_label.text = (
                     f"{cards_down}+{cards_up}" if cards_up else str(cards_down)
                 )
@@ -219,9 +220,8 @@ class BoardWidget(BoxLayout):
 
     def flip_pile(self, pile_widget: PileWidget):
         # Update cards
-        for card in pile_widget.pile:
-            card.face_up = not card.face_up
-            card_widget = self.card_widgets[card]
+        for card_widget in pile_widget.card_widgets:
+            card_widget.card.face_up = not card_widget.card.face_up
             card_widget.update_image()
             self.put_on_top(card_widget)
         self.update_counts()
@@ -232,16 +232,14 @@ class BoardWidget(BoxLayout):
         stock_widget = self.stock_widgets[player]
         waste_widget = self.waste_widgets[player]
 
-        # Update model
-        stock_widget.pile.set_cards(waste_widget.pile[::-1])
-        waste_widget.pile.clear()
+        # Update model and widget lists
+        stock_widget.set_card_widgets(waste_widget.card_widgets[::-1])
+        waste_widget.clear_cards()
 
         # Update cards
-        for card in stock_widget.pile:
-            card.face_up = False
-            card_widget = self.card_widgets[card]
+        for card_widget in stock_widget.card_widgets:
+            card_widget.card.face_up = False
             card_widget.update_image()
-            card_widget.pile_widget = stock_widget
             card_widget.animate_move_to_pile()
             self.put_on_top(card_widget)
         self.update_counts()
